@@ -1,0 +1,22 @@
+{
+  "name": "wt-richpresence",
+  "version": "1.0.0",
+  "description": "",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsc && node dist/index.js",
+    "test": "tsc && node dist/test.js",
+    "exe": "tsc && npx --yes pkg dist/index.js --targets node18-win-x64 --output wt-rich-presence.exe"
+  },
+  "keywords": [],
+  "type": "commonjs",
+  "license": "MIT",
+  "dependencies": {
+    "discord-rpc": "^4.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "typescript": "^7.0.2"
+  }
+}
