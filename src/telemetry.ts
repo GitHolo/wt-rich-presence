@@ -1,17 +1,36 @@
 import fs from "node:fs";
+import http from "node:http";
 import path from "node:path";
 import { stripVehiclePrefix } from "./cache";
 
-export const TELEMETRY_BASE_URL = "http://localhost:8111";
+export const TELEMETRY_BASE_URL = "http://127.0.0.1:8111";
 
-// War Thunder's embedded C++ HTTP server on 8111 drops reused keep-alive sockets (ECONNRESET)
-async function fetchTelemetryJson<T>(endpoint: string): Promise<T> {
-  const res = await fetch(`${TELEMETRY_BASE_URL}${endpoint}`, {
-    signal: AbortSignal.timeout(2000),
-    headers: { Connection: "close" },
+// 8111 only binds ipv4 and drops keep-alive sockets
+function get8111<T>(endpoint: string): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const req = http.get(
+      `${TELEMETRY_BASE_URL}${endpoint}`,
+      { agent: false, timeout: 2000, headers: { Connection: "close" } },
+      (res) => {
+        if (!res.statusCode || res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          return reject(new Error(`HTTP ${res.statusCode}`));
+        }
+        let raw = "";
+        res.setEncoding("utf8");
+        res.on("data", (c) => (raw += c));
+        res.on("end", () => {
+          try {
+            resolve(JSON.parse(raw) as T);
+          } catch (e) {
+            reject(e);
+          }
+        });
+      }
+    );
+    req.on("timeout", () => req.destroy(new Error("timeout")));
+    req.on("error", reject);
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  return (await res.json()) as T;
 }
 
 export const CLOG_XOR_KEY = Buffer.from([
@@ -209,12 +228,12 @@ export class TelemetryTracker {
   public async poll(): Promise<TelemetrySnapshot> {
     try {
       const [stateData, indData, mapData, missionData] = await Promise.all([
-        fetchTelemetryJson<StateResponse>("/state"),
-        fetchTelemetryJson<{ valid?: boolean; type?: string; army?: string }>("/indicators").catch(
+        get8111<StateResponse>("/state"),
+        get8111<{ valid?: boolean; type?: string; army?: string }>("/indicators").catch(
           () => ({}) as { valid?: boolean; type?: string; army?: string }
         ),
-        fetchTelemetryJson<MapInfoResponse>("/map_info.json").catch(() => null),
-        fetchTelemetryJson<MissionResponse>("/mission.json").catch(() => null),
+        get8111<MapInfoResponse>("/map_info.json").catch(() => null),
+        get8111<MissionResponse>("/mission.json").catch(() => null),
       ]);
 
       const hasValidState = Boolean(stateData.valid === true || indData.valid === true);

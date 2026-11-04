@@ -20,12 +20,12 @@ function runSelfCheck(): void {
     ussr_flag_style: "ussr",
   };
 
-  // 1. Tank/Ship prefix stripping check
+  // prefixes
   assert.strictEqual(stripVehiclePrefix("tankModels/ussr_is_2_1944"), "ussr_is_2_1944");
   assert.strictEqual(stripVehiclePrefix("ships/ussr_pr_206"), "ussr_pr_206");
   assert.strictEqual(stripVehiclePrefix("su_30sm2"), "su_30sm2");
 
-  // 2. Map string sanitization & gamemode resolution check
+  // map names & gamemodes
   assert.strictEqual(sanitizeMapName("avg_afghanistan"), "Afghanistan");
   assert.strictEqual(sanitizeMapName("stalingrad_factory"), "Stalingrad Factory");
   assert.strictEqual(sanitizeMapName("levels/avg_stalingrad_factory.bin"), "Stalingrad Factory");
@@ -42,14 +42,13 @@ function runSelfCheck(): void {
     resolveGameMode("tank", "arcade", "gamedata/missions/cta/tanks/greece_dom.blk", true),
     "Ground AB"
   );
-  // Real match with empty /mission.json objectives must not be mislabeled as Test Drive
   assert.strictEqual(
     resolveGameMode("tank", "realistic", "gamedata/missions/cta/tanks/historical/normandy.blk", false),
     "Ground RB"
   );
   assert.strictEqual(resolveGameMode("air", null, null, false), "Test Flight");
 
-  // 2b. Binary .clog XOR decryption check at non-zero file offset
+  // clog xor
   const sampleLog =
     "load levels/hangar_field.bin\n" +
     "mission gamedata/missions/cta/tanks/historical/stalingrad.blk\n" +
@@ -68,7 +67,7 @@ function runSelfCheck(): void {
   );
   assert.strictEqual(parsedClog.difficulty, "realistic");
 
-  // 3. Wikimedia 330px 1:1 square flag URLs & USSR left-crop / Russia override check
+  // flags
   assert.strictEqual(getFlagUrl("ussr", russiaConfig), RUSSIA_FLAG_URL);
   assert.strictEqual(getFlagUrl("ussr", ussrConfig), USSR_FLAG_URL);
   assert.ok(USSR_FLAG_URL.includes("330px-Flag_of_the_Soviet_Union.svg.png&w=330&h=330&fit=cover&a=left"));
@@ -76,7 +75,7 @@ function runSelfCheck(): void {
   assert.ok(getFlagUrl("germany", russiaConfig).includes("330px-Flag_of_Germany.svg.png&w=330&h=330&fit=cover"));
   assert.ok(getFlagUrl("usa", russiaConfig).includes("330px-Flag_of_the_United_States.svg.png&w=330&h=330&fit=cover&a=left"));
 
-  // 4. Local cache lookup + RPC payload formatting with gamemode & sanitized map name
+  // rpc payload
   const cache = new VehicleCache();
   cache.populateFromRaw(
     [
@@ -118,7 +117,7 @@ function runSelfCheck(): void {
   assert.strictEqual(hangarPayload.details, "In Hangar");
   assert.strictEqual(hangarPayload.state, "IS-2 (1944) (6.7)");
 
-  // 5. Hangar detection check
+  // hangar detection
   assert.strictEqual(isMapInfoInBattle(null), false);
   assert.strictEqual(isMapInfoInBattle({}), false);
   assert.strictEqual(isMapInfoInBattle({ valid: false }), false);
