@@ -2,6 +2,8 @@
 
 this is a little headless discord rich presence app for war thunder that shows your current vehicle, br, nation flag, map, and gamemode without eating your fps. it's made in pure typescript with native fetch and discord-rpc. no electron, no gui bloat, just a lightweight cli loop (or a single `.exe` if you don't want to touch node).
 
+![discord rich presence preview](img.png)
+
 ### features
 - caches all 3,400+ vehicles into memory on startup so it never spams the api mid-match
 - shows your current vehicle name, battle rating, and vehicle icon
